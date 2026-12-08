@@ -1,0 +1,241 @@
+body {
+  font-family: 'Prompt', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes scanLine {
+  0% { top: 12%; opacity: 0.35; }
+  50% { top: 88%; opacity: 1; }
+  100% { top: 12%; opacity: 0.35; }
+}
+
+.animate-scan {
+  animation: scanLine 1.8s ease-in-out infinite;
+}
+
+.corner-bracket {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: #0098DB;
+  border-style: solid;
+}
+
+.corner-tl {
+  top: -2px;
+  left: -2px;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 6px;
+}
+
+.corner-tr {
+  top: -2px;
+  right: -2px;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 6px;
+}
+
+.corner-bl {
+  bottom: -2px;
+  left: -2px;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 6px;
+}
+
+.corner-br {
+  bottom: -2px;
+  right: -2px;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 6px;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Flat Corporate KPI Cards (Border Left Accent) */
+.kpi-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  background-color: #ffffff;
+}
+
+.kpi-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+}
+
+.kpi-card-kbs {
+  border-left: 4px solid #0098DB;
+}
+
+.kpi-card-speed {
+  border-left: 4px solid #0284c7;
+}
+
+.kpi-card-sqc {
+  border-left: 4px solid #6366f1;
+}
+
+.kpi-card-accuracy {
+  border-left: 4px solid #059669;
+}
+
+/* Lucide Icon Utility */
+.lucide-icon {
+  display: inline-block;
+  vertical-align: middle;
+  stroke-width: 2;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* SQC Badges */
+.badge-qc-normal {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.badge-qc-warning {
+  background-color: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-qc-action {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.badge-qc-drop {
+  background-color: #fdf2f8;
+  color: #831843;
+  border: 1px solid #fbcfe8;
+}
+
+.badge-qc-stuck {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.badge-shift-day {
+  background-color: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.badge-shift-night {
+  background-color: #f5f3ff;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
+}
+
+/* Chart Canvas container aspect ratio helper */
+.chart-container {
+  position: relative;
+  width: 100%;
+}
+
+:root {
+  --blue: #00a9e0;
+  --green: #00ab84;
+  --ink: #12354a;
+  --line: #d4e1e7;
+  --page-width: 1140px;
+}
+body[class] {
+  margin: 0;
+  font-family: Montserrat, Prompt, Tahoma, sans-serif;
+  color: var(--ink);
+  background: #f2f6f7;
+}
+.brand-header {
+  width: 100%;
+  background: white;
+  border-top: 4px solid var(--blue);
+  border-bottom: 1px solid var(--line);
+}
+.brand-row, .brand-nav, .workspace {
+  width: min(calc(100% - 40px), var(--page-width));
+  margin-inline: auto;
+}
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 17px 0; }
+#kbsLogoImg { width: 90px; height: auto; margin-right: 12px; border-radius: 0; }
+.brand-row h1 { color: var(--ink); }
+.brand-nav { display: flex; gap: 24px; }
+.brand-nav button { min-height: 44px; padding-inline: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; }
+.brand-nav button.bg-white { color: #006385; border-color: var(--blue); }
+.workspace { padding-block: 20px 40px; }
+.connection { border: 1px solid var(--line); background: white; border-radius: 12px; margin-bottom: 14px; }
+.connection summary { cursor: pointer; padding: 11px 16px; font-size: 13px; font-weight: 600; }
+.connection summary span { display: inline-block; margin-inline-start: 12px; }
+.settings-body { padding: 8px 16px 16px; }
+.page-heading {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center;
+  padding: 25px 32px; border-radius: 18px; background: #074760; color: white; margin-bottom: 16px;
+}
+.page-heading h2 { margin: 0 0 3px; font-size: clamp(26px,3vw,38px); font-weight: 600; line-height: 1.4; }
+.page-heading p { font-size: 14px; color: #d7eef3; }
+.page-heading i, .page-heading i::before, .page-heading i::after {
+  position: absolute; z-index: -1; width: 138px; height: 138px; border-radius: 100% 0;
+}
+.page-heading i { right: 12%; top: -31px; background: #086182; }
+.page-heading i::before { content: ''; left: 140px; top: 0; background: #007d96; }
+.page-heading i::after { content: ''; left: 140px; top: 0; transform: translateY(99%) rotate(90deg); background: var(--green); }
+.scan-grid { display: grid; gap: 16px; align-items: start; grid-template-areas: 'point' 'camera' 'preview' 'readings'; }
+.scan-grid > section, .scan-workspace > section, #dashView section.bg-white {
+  min-width: 0; border-color: var(--line); box-shadow: 0 2px 8px #153b5108;
+}
+.panel-point { grid-area: point; }
+.panel-camera { grid-area: camera; }
+.panel-preview { grid-area: preview; }
+.panel-readings { grid-area: readings; }
+.scan-workspace > section { margin-top: 16px; }
+.scan-grid > .bg-white, .scan-workspace > .bg-white { padding: 18px; }
+.camera-heading { display:flex; justify-content:space-between; align-items:center; background:#fff; color:var(--ink); padding:13px 18px; font-weight:600; }
+.camera-heading span:last-child { color:#03678a; font-size:11px; letter-spacing:.12em; }
+.panel-camera > .aspect-\[4\/3\] { background: radial-gradient(ellipse at center,#183e51,#0c2131); }
+.scan-symbol {
+  display:grid; place-items:center; width:70px; height:48px; margin:0 auto 16px; border:2px solid #8ed0f1; border-radius:10px;
+}
+.scan-symbol b { width:46px; height:2px; background:var(--blue); box-shadow:0 0 12px var(--blue); }
+#cameraPlaceholder p:first-of-type { color:#f1f7fa; font-size:17px; }
+#snapPhotoBtn { background:#cdeef7; color:#06455f; }
+:where(button,input,select,summary,label):focus-visible { outline:3px solid #007dad !important; outline-offset:3px; }
+@media(min-width:850px) {
+  .scan-grid { grid-template-columns:1.1fr 1fr; grid-template-rows:auto auto 1fr; grid-template-areas:'camera point' 'camera readings' 'preview readings'; }
+}
+@media(max-width:600px) {
+  .brand-row,.brand-nav,.workspace { width:calc(100% - 24px); }
+  #kbsLogoImg { width:64px; margin-right:2px; }
+  .brand-row { padding:12px 0; }
+  .page-heading { padding:20px; }
+  .page-heading i { opacity:.26; }
+  .page-heading p { font-size:13px; }
+  .workspace { padding-top:12px; }
+  .scan-grid { gap:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .animate-scan,.animate-pulse { animation:none !important; }
+}

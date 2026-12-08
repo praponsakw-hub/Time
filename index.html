@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>บันทึกมิเตอร์ | KBS SUGAR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            kbs: {
+              50: '#EBF8FD', 100: '#D2EFFA', 200: '#A6DFF5', 300: '#6FCBEE',
+              400: '#33B3E4', 500: '#00A9E0', 600: '#0083BD', 700: '#006A99',
+              800: '#00557A', 900: '#004263', 950: '#002A40'
+            },
+            emerald: {
+              50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+              400: '#34d399', 500: '#00AB84', 600: '#059669', 700: '#047857',
+              800: '#065f46', 900: '#064e3b', 950: '#022c22'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Prompt:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=16">
+</head>
+<body class="min-h-screen flex flex-col items-center pb-14 bg-slate-50 text-slate-800 font-sans">
+
+  <!-- แถบแจ้งเตือน Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 transform scale-95 opacity-0 max-w-[92vw]">
+    <div class="px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2 bg-slate-900 text-white">
+      <span id="toastIcon" class="flex items-center justify-center shrink-0"><svg class="w-4 h-4 text-emerald-400" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+      <span id="toastText">แจ้งเตือน</span>
+    </div>
+  </div>
+
+  <!-- ส่วนหัว + แถบสลับหน้า -->
+  <header class="brand-header">
+    <div class="brand-row">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <img id="kbsLogoImg" src="KBS_SUGAR_LOGO_V3-A.webp" alt="KBS Sugar" class="h-9 w-auto rounded">
+          <svg id="kbsFallbackSvg" class="hidden h-9 w-auto" viewbox="0 0 210 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="KBS Sugar">
+            <path d="M8 8H30V32L48 14C52 10 58 10 62 14C58 26 48 34 34 36C48 40 58 50 62 64H38C35 52 28 44 18 42V64H8V8Z" fill="#00A9E0"></path>
+            <text x="72" y="42" fill="#00A9E0" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="38">KBS</text>
+            <text x="74" y="64" fill="#00A9E0" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="18" letter-spacing="5">SUGAR</text>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">ระบบบันทึกมิเตอร์</h1>
+          <p class="text-[11px] text-kbs-600 font-medium truncate">Meter Operations</p>
+        </div>
+      </div>
+
+      <div id="ocrBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 flex items-center gap-1.5 shrink-0">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span>กำลังโหลด AI...</span>
+      </div>
+    </div>
+
+    <nav class="brand-nav" aria-label="หน้าหลักของระบบ">
+      <button id="tabScanBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-kbs-700 shadow-sm transition">สแกนและบันทึก</button>
+      <button id="tabDashBtn" type="button" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">สถิติและคุณภาพข้อมูล</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+
+    <details class="connection"><summary>การเชื่อมต่อ Google Sheets<span id="webhookStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">กำลังตรวจสอบ...</span>
+        </summary><div class="settings-body">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="text-xs font-bold text-slate-700" for="webhookUrlInput">URL ของ Google Apps Script (/exec)</label>
+        <span id="researchSyncStatus" class="text-xs text-slate-600" role="status"></span>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-1.5">
+        <!-- เว้น value ว่างบน GitHub Pages แล้วกรอก URL ส่วนตัวผ่านหน้าตั้งค่า -->
+        <input id="webhookUrlInput" type="url" value="" placeholder="วางลิงก์ https://script.google.com/macros/s/.../exec" class="flex-1 min-w-0 text-xs font-mono px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-700 focus:border-kbs-500 focus:bg-white focus:outline-none">
+        <div class="flex gap-1.5 shrink-0">
+          <button id="saveWebhookBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">บันทึกลิงก์</button>
+          <button id="testWebhookBtn" type="button" class="px-3 py-1.5 rounded-lg bg-kbs-50 hover:bg-kbs-100 text-kbs-700 border border-kbs-200 text-xs font-semibold transition">ทดสอบ</button>
+          <button id="copyMobileSetup" type="button" class="hidden px-3 py-1.5 rounded-lg border border-kbs-200 text-xs font-semibold">คัดลอกลิงก์ตั้งค่ามือถือ</button>
+        </div>
+      </div>
+    </div>
+
+    </details>
+      <a id="monthlyFolderLink" class="hidden inline-flex mb-3 text-sm font-semibold text-kbs-700 underline underline-offset-2" target="_blank" rel="noopener">เปิดโฟลเดอร์ไฟล์ข้อมูลรายเดือน</a>
+    <!-- แถบตั้งค่าและตรวจสถานะ Google Sheets -->
+    <!-- ===================================== -->
+    <!-- หน้า 1: สแกน & บันทึก -->
+    <!-- ===================================== -->
+    <div id="scanView" class="scan-workspace">
+      <div class="page-heading"><div><h2>บันทึกค่ามิเตอร์</h2><p>เลือกจุดตรวจ ถ่ายภาพหน้ามิเตอร์ แล้วตรวจค่า T1 และ T2 ก่อนบันทึก</p></div><i aria-hidden="true"></i></div><div class="scan-grid"><section class="bg-white rounded-2xl px-4 py-3 border border-slate-200 shadow-sm space-y-2.5 panel-point">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] text-slate-500">วันที่บันทึก</p>
+            <span id="currentDateLabel" class="text-sm font-bold text-slate-800">-</span>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] text-slate-400">เวลาที่บันทึก</p>
+            <p id="liveClockLabel" class="text-xs font-semibold text-slate-700 font-mono">--:--:--</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2">
+          <label for="meterPointSelect" class="text-xs font-bold text-slate-700 shrink-0">จุดตรวจ / มิเตอร์:</label>
+          <div class="flex-1 flex gap-1.5 min-w-0">
+            <select id="meterPointSelect" class="min-w-0 flex-1 text-xs font-semibold px-2.5 py-2 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 focus:border-kbs-500 focus:bg-white focus:outline-none">
+              <option value="M01">M01 - มิเตอร์ที่ 1</option>
+              <option value="SWG-F07-DPM75">SWG-F07-DPM75 - SENTRON PAC3220</option>
+              <option value="M02">M02 - มิเตอร์ที่ 2</option>
+              <option value="M03">M03 - มิเตอร์ที่ 3</option>
+              <option value="CUSTOM">กำหนดรหัสเอง...</option>
+            </select>
+            <input id="customMeterInput" type="text" placeholder="รหัสจุดตรวจ" class="hidden w-32 text-xs font-semibold px-2.5 py-2 rounded-lg bg-white border border-kbs-400 text-slate-800 focus:outline-none uppercase">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span class="shrink-0">ชื่อไฟล์ภาพหลักฐาน:</span>
+          <code id="fileNamePreview" class="font-mono font-semibold text-kbs-700 bg-kbs-50 px-2 py-0.5 rounded truncate">-</code>
+        </div>
+      </section>
+
+      <section class="bg-slate-900 rounded-2xl overflow-hidden shadow-md relative border border-slate-800 panel-camera">
+        <div class="camera-heading"><span>กล้องอ่านมิเตอร์</span><span>OCR</span></div><div class="relative w-full aspect-[4/3] bg-slate-950 flex items-center justify-center overflow-hidden">
+          <video id="video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <img id="capturedPreviewImg" alt="ภาพที่ถ่ายหรือเลือก" class="w-full h-full object-contain hidden bg-slate-950">
+
+          <div id="cameraPlaceholder" class="text-center p-6 space-y-2">
+            <div class="scan-symbol" aria-hidden="true"><b></b></div><p class="text-slate-300 text-sm font-medium">รอภาพหน้ามิเตอร์</p>
+            <p class="text-slate-400 text-xs">เปิดกล้องสแกน หรือเลือกภาพจากคลังรูป</p>
+          </div>
+
+          <div id="roiOverlay" class="hidden absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+            <div class="w-full flex-1 bg-black/60"></div>
+            <div class="w-full flex items-center justify-center h-14">
+              <div class="flex-1 h-full bg-black/60"></div>
+              <div id="roiBox" class="relative w-[86%] h-full border-2 border-kbs-400 rounded-lg transition-colors"></div>
+              <div class="flex-1 h-full bg-black/60"></div>
+            </div>
+            <div class="w-full flex-1 bg-black/60 flex flex-col items-center pt-2.5 px-3 text-center">
+              <span id="roiGuideText" class="text-[11px] text-white/95 bg-slate-900/90 border border-kbs-500/40 px-3 py-1 rounded-full">
+                กำลังสแกนลง: ค่าสะสม T1
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cameraErrorBox" class="hidden bg-amber-950/90 border-t border-amber-700/50 px-4 py-3 text-xs text-amber-200 space-y-1">
+          <p class="font-semibold text-amber-300 flex items-center gap-1.5"><svg class="w-4 h-4 text-amber-400 shrink-0" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>เปิดกล้องไม่ได้</span></p>
+          <p id="cameraErrorDetail">ตรวจสอบสิทธิ์กล้องหรือเปิดผ่าน HTTPS หรือกด "คลังรูป" ด้านล่างครับ</p>
+        </div>
+
+        <div class="p-3 bg-slate-900 grid grid-cols-3 gap-2">
+          <button id="toggleCamBtn" type="button" class="py-2.5 px-3 rounded-xl bg-kbs-600 hover:bg-kbs-500 text-white font-semibold text-xs sm:text-sm transition">
+            เปิดกล้องสแกน
+          </button>
+          <button id="snapPhotoBtn" type="button" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+            ถ่ายภาพ
+          </button>
+          <button id="uploadBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition border border-slate-700">
+            คลังรูป
+          </button>
+          <input id="imageUpload" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" class="hidden">
+          <label class="col-span-full cursor-pointer rounded-xl border border-sky-400 px-3 py-2.5 text-center text-sm font-semibold text-white">
+            ถ่ายด้วยกล้องมือถือ
+            <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" class="sr-only">
+          </label>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between gap-3 panel-preview">
+        <div class="space-y-0.5 min-w-0">
+          <p class="text-xs font-semibold text-slate-700">ภาพที่ส่งให้ AI อ่าน</p>
+          <p id="stabilityText" class="text-[11px] text-slate-500 truncate">รอจับเลขสำหรับ "ค่าที่ 1 (T1)" (0/2)</p>
+        </div>
+        <div class="w-36 h-11 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+          <canvas id="processedCanvas" class="max-w-full max-h-full object-contain"></canvas>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5 panel-readings">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">ค่าหน่วยไฟสะสม (T1 &amp; T2)</h2>
+          <span class="text-[11px] text-slate-500">ตรวจสอบคุณภาพข้อมูลอัตโนมัติ</span>
+        </div>
+
+        <div id="slot1Card" class="p-3 rounded-xl border-2 border-kbs-500 bg-kbs-50/40 transition space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <button id="selectSlot1Btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-kbs-600 text-white transition">
+              ● อ่านลง: ค่าที่ 1 (T1)
+            </button>
+            <span id="slot1EditTag" class="text-[11px] font-medium text-slate-400">ยังไม่แก้</span>
+          </div>
+          <div class="relative flex items-center gap-1.5 min-w-0">
+            <input id="valueSlot1" type="text" inputmode="decimal" placeholder="005961559.60" class="min-w-0 flex-1 text-lg sm:text-2xl font-bold tracking-wider py-2 px-3 pr-8 rounded-lg bg-white border border-slate-300 focus:border-kbs-500 focus:outline-none text-slate-900 font-mono">
+            <span class="text-xs font-bold text-slate-500 shrink-0">kWh</span>
+            <button id="clearSlot1Btn" type="button" title="ล้างค่าที่ 1" class="absolute right-10 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-rose-500 rounded-md hover:bg-slate-100 transition"><svg class="w-3.5 h-3.5" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+          </div>
+        </div>
+
+        <div id="slot2Card" class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50/60 transition space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <button id="selectSlot2Btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+              ○ อ่านลง: ค่าที่ 2 (T2)
+            </button>
+            <span id="slot2EditTag" class="text-[11px] font-medium text-slate-400">ยังไม่แก้</span>
+          </div>
+          <div class="relative flex items-center gap-1.5 min-w-0">
+            <input id="valueSlot2" type="text" inputmode="decimal" placeholder="000000000.00" class="min-w-0 flex-1 text-lg sm:text-2xl font-bold tracking-wider py-2 px-3 pr-8 rounded-lg bg-white border border-slate-300 focus:border-kbs-500 focus:outline-none text-slate-900 font-mono">
+            <span class="text-xs font-bold text-slate-500 shrink-0">kWh</span>
+            <button id="clearSlot2Btn" type="button" title="ล้างค่าที่ 2" class="absolute right-10 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-rose-500 rounded-md hover:bg-slate-100 transition"><svg class="w-3.5 h-3.5" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2">
+          <p class="text-xs font-semibold text-amber-800">ค่าที่ผู้ตรวจยืนยันจากภาพเดียวกับที่ OCR อ่าน</p>
+          <p class="text-xs text-amber-800">สำหรับประเมินความแม่นยำ ให้กรอกค่าจากภาพแม้ OCR อ่านไม่ออก แล้วใส่ค่าที่ถูกต้องในช่องค่ามิเตอร์ก่อนบันทึก</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="gtSlot1" type="text" inputmode="decimal" placeholder="T1 ที่เห็นในภาพ" class="text-sm px-3 py-2 rounded-lg bg-white border border-amber-300 font-mono focus:outline-none focus:border-amber-500">
+            <input id="gtSlot2" type="text" inputmode="decimal" placeholder="T2 ที่เห็นในภาพ" class="text-sm px-3 py-2 rounded-lg bg-white border border-amber-300 font-mono focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <div id="liveQualityBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2">
+          <span class="text-slate-500 font-medium">คัดกรองผลต่าง T1 (Median/MAD)</span>
+          <span id="liveQualityBadge" class="px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700">รอกรอก/สแกนค่า</span>
+        </div>
+
+        <details class="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-2">
+          <summary class="font-semibold text-slate-800 cursor-pointer">กำหนดข้อมูลย้อนหลังสำหรับคัดกรอง</summary>
+          <p class="text-slate-600">เลือกวันเริ่มทดลอง ระบบใช้รายการจากชีตที่ตั้งไว้และรายการในเครื่องก่อนวันนั้น โดยคำนวณผลต่างจากการอ่าน T1 ครั้งก่อนของจุดเดียวกัน แล้วตรึงเกณฑ์แยกตามจุดตรวจและกะของรายการใหม่ เปรียบเทียบเฉพาะช่วงห่างการอ่านที่ใกล้เคียงกัน ใช้ผลต่างย้อนหลังอย่างน้อย 8 ค่า และแจ้งเตือนเมื่อค่าสัมบูรณ์ของคะแนนเบี่ยงเบนมากกว่า 3.5</p>
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="grid gap-1 font-medium">วันเริ่มทดลอง
+              <input id="anomalyCutoff" type="date" class="rounded-lg border border-slate-300 p-2">
+            </label>
+            <label class="grid gap-1 font-medium">ช่วงห่างการอ่านจริง (ชม.)<input id="anomalyIntervalHours" type="number" min="0.01" step="0.01" class="rounded-lg border border-slate-300 p-2 w-32" placeholder="ระบุ"></label>
+            <label class="grid gap-1 font-medium">คลาดเคลื่อนได้ (นาที)<input id="anomalyTolerance" type="number" min="0" step="1" class="rounded-lg border border-slate-300 p-2 w-32"></label>
+            <button id="saveAnomalyBaselineBtn" type="button" class="rounded-lg bg-slate-800 px-3 py-2 font-semibold text-white disabled:opacity-50">ตรึงเกณฑ์ย้อนหลัง</button>
+          </div>
+          <p id="anomalyBaselineStatus" class="text-slate-600" role="status">ยังไม่ได้กำหนดชุดข้อมูลย้อนหลัง</p>
+        </details>
+
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <button id="saveBtn" type="button" class="col-span-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition shadow-sm">
+            บันทึกค่าหน่วยไฟ + แคปภาพ
+          </button>
+          <button id="resetSlotsBtn" type="button" class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+            ล้าง 2 ช่อง
+          </button>
+        </div>
+      </section>
+
+      </div><section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">รายการที่บันทึกแล้ว (<span id="itemCount">0</span>)</h2>
+            <p class="text-[11px] text-slate-500">รูปหลักฐาน • วันที่ • เวลา • จุดตรวจ • ค่าที่ 1 &amp; 2 • คุณภาพข้อมูล</p>
+            <p id="anomalyReviewSummary" class="mt-1 text-[11px] text-slate-600"></p>
+            <p class="text-[11px] text-slate-500">บันทึกผลตรวจทั้งรายการที่เตือนและตัวอย่างรายการที่ไม่เตือน ผลตรวจอยู่ในเครื่องนี้และดาวน์โหลดเป็น CSV ได้</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="retrySyncBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+              ซิงก์ค้าง
+            </button>
+            <button id="exportCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-kbs-600 hover:bg-kbs-500 text-white text-xs font-semibold transition">
+              โหลด CSV
+            </button>
+            <button id="clearAllBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+              ล้างข้อมูลทดลอง
+            </button>
+          </div>
+        </div>
+
+        <ul id="historyList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+          <li id="emptyState" class="text-center py-6 text-slate-400 text-xs">
+            ยังไม่มีข้อมูลค่าหน่วยไฟที่บันทึก
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ===================================== -->
+    <dialog id="anomalyReviewDialog" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-lg backdrop:bg-slate-900/40">
+      <form id="anomalyReviewForm" class="grid gap-3">
+        <h2 class="font-bold">บันทึกผลตรวจจากผู้ปฏิบัติงาน</h2>
+        <p id="anomalyReviewRecord" class="text-xs text-slate-600"></p>
+        <label class="grid gap-1">ผลตรวจ
+          <select id="anomalyReviewResult" class="rounded-lg border border-slate-300 p-2" required>
+            <option value="">เลือกผลตรวจ</option>
+            <option value="normal">ปกติ</option>
+            <option value="abnormal">ผิดปกติ</option>
+            <option value="inconclusive">ยังสรุปไม่ได้</option>
+          </select>
+        </label>
+        <label class="grid gap-1">เหตุผลหรือหลักฐาน
+          <textarea id="anomalyReviewNote" class="rounded-lg border border-slate-300 p-2" rows="3" maxlength="500" required></textarea>
+        </label>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="cancelAnomalyReviewBtn" type="button" class="rounded-lg bg-slate-100 px-3 py-2">ยกเลิก</button>
+          <button type="submit" class="rounded-lg bg-slate-800 px-3 py-2 font-semibold text-white">บันทึกผลตรวจ</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- หน้า 2: คุณภาพเชิงสถิติ (SQC) & การประหยัดเวลา (Time Savings) -->
+    <!-- ===================================== -->
+    <div id="dashView" class="hidden space-y-3.5">
+
+      <div class="page-heading"><div><h2>สถิติและคุณภาพข้อมูล</h2><p>ตรวจสอบค่ามิเตอร์ที่ผิดปกติ และเปรียบเทียบเวลาที่ใช้บันทึก</p></div><i aria-hidden="true"></i></div><!-- แถบตัวกรองและควบคุมข้อมูล Dashboard -->
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-kbs-500"></span>
+              สรุปผลตามวัตถุประสงค์งานวิจัย
+            </h2>
+            <p id="dashSourceLabel" class="text-[11px] text-slate-500 truncate mt-0.5">
+              OCR • Median/MAD • เปรียบเทียบระยะเวลา
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="refreshDashBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-kbs-600 hover:bg-kbs-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5 shrink-0" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              <span>รีเฟรชข้อมูล</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- แผงตัวกรอง Baseline Window & Shift Filter -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+          <div>
+            <label for="dashMeterSelect" class="block text-[11px] font-bold text-slate-600 mb-1">จุดตรวจ / มิเตอร์:</label>
+            <select id="dashMeterSelect" class="w-full text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 focus:outline-none focus:border-kbs-500">
+              <option value="ALL">ทุกจุดตรวจ (All Meters)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="historicalWindowSelect" class="block text-[11px] font-bold text-slate-600 mb-1">ช่วงข้อมูลที่แสดง:</label>
+            <select id="historicalWindowSelect" class="w-full text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 focus:outline-none focus:border-kbs-500">
+              <option value="30">ย้อนหลัง 30 วัน (1 เดือน)</option>
+              <option value="90">ย้อนหลัง 90 วัน (3 เดือน)</option>
+              <option value="180">ย้อนหลัง 180 วัน (6 เดือน)</option>
+              <option value="ALL" selected>ข้อมูลทั้งหมด (All Time)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="shiftFilterSelect" class="block text-[11px] font-bold text-slate-600 mb-1">กะเวลาทำงาน (Operating Shift):</label>
+            <select id="shiftFilterSelect" class="w-full text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 focus:outline-none focus:border-kbs-500">
+              <option value="ALL" selected>ทุกกะเวลา (All Shifts)</option>
+              <option value="DAY">กะเช้า (08:00 - 20:00)</option>
+              <option value="NIGHT">กะดึก (20:00 - 08:00)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="dashDateFilter" class="block text-[11px] font-bold text-slate-600 mb-1">เจาะจงวันที่บันทึก:</label>
+            <div class="flex gap-1.5">
+              <input id="dashDateFilter" type="date" title="กรองตามวันที่" class="w-full min-w-0 text-xs font-semibold px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-800 focus:outline-none focus:border-kbs-500">
+              <button id="clearDashDateBtn" type="button" title="ดูทุกวัน" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+                ทั้งหมด
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="researchV3" class="space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <p class="text-xs text-kbs-600 font-bold">OBJECTIVE 01 · ระบบบันทึก</p><h3 class="text-lg font-bold">ข้อมูลมิเตอร์ตามตัวกรอง: <span id="rvReadings">—</span> รายการ</h3>
+          <p id="rvLegacy" class="text-xs text-slate-500 mt-1"></p><p id="rvCompleteness" class="text-sm text-slate-700 mt-2">—</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <p class="text-xs text-kbs-600 font-bold">OBJECTIVE 02 · OCR</p><h3 class="font-bold">ความถูกต้องก่อนแก้ไข</h3>
+          <div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Exact Match</p><p id="rvOcr" class="text-2xl font-bold text-kbs-600">—</p></div><div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">CER รวม (edit distance)</p><p id="rvCer" class="text-2xl font-bold">—</p></div></div>
+          <p id="rvOcrN" class="text-xs text-slate-600"></p><p class="text-xs">T1: <span id="rvSlot1">—</span></p><p class="text-xs">T2: <span id="rvSlot2">—</span></p>
+          <p class="text-xs text-slate-500">ประเมินผลลัพธ์จาก OCR และขั้นตอนคัดรูปแบบตัวเลขก่อนผู้ใช้แก้ไขเท่านั้น (ไม่ใช่ข้อความดิบจาก engine) ไม่รวมค่าที่ไม่มีค่าอ้างอิง</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <p class="text-xs text-kbs-600 font-bold">OBJECTIVE 02 · Median/MAD</p><h3 class="font-bold">แจ้งเตือน / รายการที่ประเมินได้: <span id="rvFlags">—</span></h3><p id="rvUnavailable" class="text-xs text-slate-600"></p>
+          <table class="w-full text-sm text-center"><thead><tr><th class="p-2">ผลระบบ / ผลตรวจ</th><th>ผิดปกติ</th><th>ปกติ</th></tr></thead><tbody><tr><th class="p-2 text-left">แจ้งเตือน</th><td id="rvTP" class="bg-sky-50">—</td><td id="rvFP">—</td></tr><tr><th class="p-2 text-left">ไม่แจ้งเตือน</th><td id="rvFN">—</td><td id="rvTN" class="bg-sky-50">—</td></tr></tbody></table>
+          <div class="grid grid-cols-3 gap-2 text-center"><div class="bg-slate-50 rounded-lg p-2"><p class="text-xs">Precision</p><p class="font-bold" id="rvPrecision">—</p></div><div class="bg-slate-50 rounded-lg p-2"><p class="text-xs">Recall</p><p class="font-bold" id="rvRecall">—</p></div><div class="bg-slate-50 rounded-lg p-2"><p class="text-xs">F1-score</p><p class="font-bold" id="rvF1">—</p></div></div>
+          <p class="text-xs text-slate-500">ไม่รวมรายการที่ประเมินไม่ได้หรือยังไม่มีผลตรวจยืนยัน ควรตรวจทั้งรายการเตือนและไม่เตือน</p>
+          <details><summary class="text-sm font-semibold cursor-pointer">รายละเอียดผลตรวจรายรายการ</summary><div class="overflow-x-auto"><table class="text-xs w-full whitespace-nowrap"><thead><tr class="bg-slate-100"><th class="p-2">วัน/เวลา</th><th>จุด</th><th>กะ</th><th>ΔT1</th><th>n ย้อนหลัง</th><th>Median</th><th>MAD</th><th>Score</th><th>ผลคัดกรอง</th><th>ผลตรวจ</th></tr></thead><tbody id="rvReviewRows"></tbody></table></div></details><div class="mt-3"><h4 class="text-sm font-semibold">คะแนน Modified Z-score เทียบเกณฑ์ ±3.5</h4><p id="rvPlotNote" class="text-xs text-slate-500"></p><div class="h-56"><canvas id="rvScorePlot"></canvas></div></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <p class="text-xs text-kbs-600 font-bold">OBJECTIVE 03 · Time Study</p><h3 class="font-bold">เปรียบเทียบเวลาต่อรายการแบบจับคู่</h3>
+          <label class="text-xs">จุดสิ้นสุดของงาน <select id="rvEndpoint" class="border rounded p-2"><option value="cloud">บันทึกถึง Google Sheets</option><option value="local">บันทึกในเครื่อง</option></select></label>
+          <p class="text-xs text-slate-500">จำนวนคู่ตามวิธีสิ้นสุดที่เลือก: <span id="rvPairs">—</span></p>
+          <div class="grid grid-cols-2 gap-2 text-sm"><div class="p-3 rounded-xl bg-slate-50">จดมือเฉลี่ย<br><strong id="rvManual">—</strong> วินาที</div><div class="p-3 rounded-xl bg-slate-50">ใช้เว็บเฉลี่ย<br><strong id="rvApp">—</strong> วินาที</div><div class="p-3 rounded-xl bg-slate-50">ผลต่างเฉลี่ย<br><strong id="rvDifference">—</strong> วินาที</div><div class="p-3 rounded-xl bg-slate-50">ร้อยละที่ลดลง<br><strong id="rvReduction">—</strong></div></div>
+          <p class="text-xs text-slate-500">สรุปเชิงพรรณนา ยังไม่ใช่ผลทดสอบสมมติฐาน; ค่าติดลบหมายถึงใช้เว็บช้ากว่า</p><p id="rvSD" class="text-xs text-slate-600"></p><p class="text-xs text-slate-500">ส่งออกข้อมูลคู่ทดลองเพื่อทดสอบสมมติฐานใน R หรือ SPSS หลังยืนยันแผนการทดลองกับอาจารย์</p>
+        </div>
+        <details class="bg-white rounded-2xl border border-slate-200 p-4"><summary class="font-semibold cursor-pointer">รายการบันทึกและภาพหลักฐาน</summary><div class="overflow-x-auto mt-3"><table class="w-full text-xs whitespace-nowrap"><thead><tr><th>วันที่/เวลา</th><th>จุดตรวจ</th><th>T1</th><th>T2</th><th>รูป</th></tr></thead><tbody id="rvAudit"></tbody></table></div></details>
+        <label class="text-sm">ข้อมูลที่จะส่งออก <select id="rvExportType" class="border rounded p-2"><option value="ocr">OCR</option><option value="anomaly">Median/MAD</option><option value="time">คู่ทดลองเวลา</option></select></label> <button id="rvExport" class="rounded-lg bg-kbs-600 px-4 py-2 text-white text-sm font-semibold">ส่งออกผลวิจัยตามตัวกรอง (CSV)</button>
+      </section>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <dialog id="clearResearchDialog" class="w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-5 text-sm backdrop:bg-slate-900/40">
+    <form id="clearResearchForm" class="grid gap-3">
+      <h2 class="text-base font-bold">ล้างข้อมูลทดลอง</h2>
+      <label><input type="checkbox" name="category" value="timing"> ข้อมูลจับเวลาและรอบที่ค้าง</label>
+      <label><input type="checkbox" name="category" value="readings"> ข้อมูลมิเตอร์ในประวัติ</label>
+      <label><input type="checkbox" name="category" value="reviews"> ผลตรวจที่ผู้ปฏิบัติงานบันทึก</label>
+      <label class="grid gap-1">ล้างที่
+        <select name="scope" class="rounded border border-slate-300 p-2">
+          <option value="local">เบราว์เซอร์เครื่องนี้เท่านั้น</option>
+          <option value="both">เบราว์เซอร์เครื่องนี้และ Google Sheets ที่เชื่อมอยู่</option>
+        </select>
+      </label>
+      <p class="text-xs text-slate-600">การล้างในเครื่องย้อนกลับจากหน้าเว็บไม่ได้ แถวที่ล้างจากชีตจะถูกสำรองในแท็บ Archive ของชีตเดิม</p>
+      <p id="clearResearchStatus" role="status" class="text-xs text-rose-700"></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" id="cancelClearResearch" class="rounded border px-3 py-2">ยกเลิก</button>
+        <button type="submit" class="rounded bg-rose-700 px-3 py-2 font-semibold text-white">ตรวจรายการและยืนยัน</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="research-essential.js?v=1"></script>
+  <script src="app.js?v=20261208e1"></script>
+  <script src="research-timing.js?v=20261208e1"></script>
+</body>
+</html>
